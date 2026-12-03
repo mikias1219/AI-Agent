@@ -5,6 +5,7 @@ export const capabilities: {
   tasks: CapabilityMode;
   activity: CapabilityMode;
   telegram: CapabilityMode;
+  telegram_miniapp: CapabilityMode;
   google: CapabilityMode;
   memory: CapabilityMode;
   automations: CapabilityMode;
@@ -33,6 +34,7 @@ export const capabilities: {
   tasks: "api",
   activity: "api",
   telegram: "api",
+  telegram_miniapp: "api",
   google: "api",
   memory: "api",
   automations: "api",

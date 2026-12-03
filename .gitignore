@@ -49,3 +49,4 @@ test-results/
 
 # Private reference clones (Selam-New / Hermes) — local only
 .ref/
+.vercel

@@ -1,0 +1,21 @@
+# Monorepo: Vercel Root Directory is frontend/. Exclude heavy/local paths from upload.
+backend/
+backend/data/
+data/
+.venv/
+venv/
+node_modules/
+frontend/node_modules/
+frontend/.next/
+.next/
+.ref/
+.worktrees/
+.superpowers/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.git/
+*.db
+*.sqlite3
+playwright-report/
+test-results/

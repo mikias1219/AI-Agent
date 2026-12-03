@@ -82,6 +82,59 @@ export const BOTTOM_NAV = [
   { href: "/inbox", label: "Needs you" },
 ] as const;
 
+/** Telegram Mini App bottom bar (ADR 0038): full product tabs + More hub. */
+export const TELEGRAM_BOTTOM_NAV = [
+  { href: "/", label: "Today" },
+  { href: "/chat", label: "Chat" },
+  { href: "/inbox", label: "Inbox" },
+  { href: "/tasks", label: "Tasks" },
+  { href: "/agent", label: "More" },
+] as const;
+
+const TELEGRAM_TASK_MATCH = [
+  "/tasks",
+  "/habits",
+  "/projects",
+  "/goals",
+  "/time",
+  "/calendar",
+  "/review",
+] as const;
+
+const TELEGRAM_MORE_MATCH = [
+  "/agent",
+  "/memory",
+  "/routines",
+  "/activity",
+  "/automations",
+  "/connections",
+  "/settings",
+  "/learn",
+  "/library",
+  "/money",
+  "/help",
+] as const;
+
+export function isTelegramNavActive(pathname: string, href: string): boolean {
+  if (href === "/") return pathname === "/";
+  if (href === "/chat") return pathname === "/chat" || pathname.startsWith("/chat/");
+  if (href === "/inbox") {
+    return (
+      pathname === "/inbox" ||
+      pathname.startsWith("/inbox/") ||
+      pathname === "/mail" ||
+      pathname.startsWith("/mail/")
+    );
+  }
+  if (href === "/tasks") {
+    return TELEGRAM_TASK_MATCH.some((path) => pathname === path || pathname.startsWith(`${path}/`));
+  }
+  if (href === "/agent") {
+    return TELEGRAM_MORE_MATCH.some((path) => pathname === path || pathname.startsWith(`${path}/`));
+  }
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
 /** Reached from the header menu on phones (the bottom bar has no room). */
 export const MORE_NAV = [
   { href: "/learn", label: "Learn", hint: "Words and reading" },

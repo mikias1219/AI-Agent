@@ -14,11 +14,27 @@ export class ApiError extends Error {
   }
 }
 
+function compassOriginHeader(): Record<string, string> {
+  if (typeof window === "undefined") return {};
+  try {
+    if (document.documentElement.dataset.telegram === "1") {
+      return { "X-Compass-Origin": "telegram_miniapp" };
+    }
+  } catch {
+    /* ignore */
+  }
+  return {};
+}
+
 async function rawApi<T>(path: string, options: RequestInit = {}): Promise<T> {
   const response = await fetch(apiUrl(path), {
     credentials: "include",
     ...options,
-    headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+    headers: {
+      "Content-Type": "application/json",
+      ...compassOriginHeader(),
+      ...(options.headers || {}),
+    },
     body: options.body === undefined ? undefined : (options.body as BodyInit),
   });
   let data: unknown = null;

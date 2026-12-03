@@ -37,3 +37,13 @@ export async function register(
 export async function logout(): Promise<void> {
   await api<{ authenticated: false }>("/logout", { method: "POST", body: JSON.stringify({}) });
 }
+
+/** Exchange Telegram Mini App initData for the dashboard session cookie. */
+export async function loginWithTelegram(
+  initData: string,
+): Promise<{ authenticated: true; user: User }> {
+  return api<{ authenticated: true; user: User }>("/auth/telegram", {
+    method: "POST",
+    body: JSON.stringify({ init_data: initData }),
+  });
+}

@@ -118,8 +118,14 @@ def create_dashboard_app(
     app.state.api_rate_limiter = SlidingWindowRateLimiter(limit=settings.api_rate_limit_per_minute)
     app.state.google_oauth_states = UsedStates()
     production = settings.environment == "production"
-    cookie_secure = production
-    cookie_samesite = "lax" if production else "strict"
+    # Cross-origin Mini App / Vercel UI needs SameSite=None; Secure so the session cookie
+    # is sent on credentialed fetch (ADR 0038). Local stays Strict.
+    if production and (settings.telegram_miniapp_url or settings.frontend_origin):
+        cookie_secure = True
+        cookie_samesite = "none"
+    else:
+        cookie_secure = production
+        cookie_samesite = "lax" if production else "strict"
     allowed_origins = _allowed_browser_origins(settings)
 
     _RATE_LIMITED_PREFIXES = (
@@ -164,6 +170,7 @@ def create_dashboard_app(
             "/api/login",
             "/api/register",
             "/api/auth",
+            "/api/auth/telegram",
             "/api/health",
             "/api/google/callback",
             "/internal/tick",
@@ -347,7 +354,7 @@ def create_dashboard_app(
             allow_origin_regex=r"https://personal-ai-agent[\w-]*\.vercel\.app",
             allow_credentials=True,
             allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-            allow_headers=["Content-Type", "Authorization"],
+            allow_headers=["Content-Type", "Authorization", "X-Compass-Origin"],
         )
 
     return app
@@ -361,11 +368,18 @@ def _configured_frontend_origins(settings: Settings) -> set[str]:
     origins: set[str] = set()
     raw = (settings.frontend_origin or "").strip()
     if not raw:
-        return origins
-    for part in raw.split(","):
-        origin = part.strip().rstrip("/")
-        if origin:
-            origins.add(origin)
+        pass
+    else:
+        for part in raw.split(","):
+            origin = part.strip().rstrip("/")
+            if origin:
+                origins.add(origin)
+    mini = (settings.telegram_miniapp_url or "").strip().rstrip("/")
+    if mini:
+        # Origin only (scheme + host[+port]), drop any path on the Mini App URL.
+        parts = urlsplit(mini)
+        if parts.scheme and parts.netloc:
+            origins.add(f"{parts.scheme}://{parts.netloc}")
     return origins
 
 

@@ -23,6 +23,8 @@ export type AppHeaderProps = {
   onSignOut: () => Promise<void>;
   /** Optional one-line context under the page title (hidden on phones). */
   subtitle?: string;
+  /** Hide the hamburger (Telegram Mini App uses its own bottom tabs). */
+  hideMenu?: boolean;
 };
 
 export function AppHeader({
@@ -35,6 +37,7 @@ export function AppHeader({
   onOpenQuickAsk,
   onSignOut,
   subtitle,
+  hideMenu = false,
 }: AppHeaderProps) {
   const pathname = usePathname();
   const title = titleForPath(pathname);
@@ -87,15 +90,17 @@ export function AppHeader({
         style={{ minHeight: "var(--header-height)" }}
       >
         <div className="flex h-[var(--header-height)] items-center gap-3 px-3 sm:px-8">
-          <IconButton
-            label="Open menu"
-            className="md:hidden"
-            aria-expanded={sidebarOpen}
-            aria-controls="app-sidebar"
-            onClick={onOpenSidebar}
-          >
-            <Menu className="h-5 w-5" aria-hidden />
-          </IconButton>
+          {hideMenu ? null : (
+            <IconButton
+              label="Open menu"
+              className="md:hidden"
+              aria-expanded={sidebarOpen}
+              aria-controls="app-sidebar"
+              onClick={onOpenSidebar}
+            >
+              <Menu className="h-5 w-5" aria-hidden />
+            </IconButton>
+          )}
 
           <div className="min-w-0 flex-1 md:flex-none md:basis-48">
             <p className="truncate text-[length:var(--text-title)] leading-6 font-semibold tracking-[-0.01em] text-[var(--ink)]">

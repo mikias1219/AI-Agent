@@ -35,6 +35,8 @@ export type TelegramStatusPayload = {
   last_seen: string | null;
   username: string | null;
   error_type?: string | null;
+  /** HTTPS Mini App URL when TELEGRAM_MINIAPP_URL / FRONTEND_ORIGIN is set. */
+  miniapp_url?: string;
 };
 
 export type StatusPayload = {

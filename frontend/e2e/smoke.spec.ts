@@ -351,6 +351,39 @@ test.describe("authenticated", () => {
     }
   });
 
+  test("Telegram connections page documents the Mini App", async ({ page }) => {
+    await page.goto("/connections/telegram");
+    await expect(page.getByRole("heading", { name: "Telegram" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Mini App setup" })).toBeVisible();
+    await expect(page.getByText(/TELEGRAM_MINIAPP_URL|Mini App/i).first()).toBeVisible();
+  });
+
+  test("mocked Telegram WebApp shows Mini App bottom tabs", async ({ page }) => {
+    await page.addInitScript(() => {
+      // Authenticated smoke already has a session cookie; fake WebApp so the shell switches.
+      (window as unknown as { Telegram: unknown }).Telegram = {
+        WebApp: {
+          initData: "query_id=AA&user=%7B%22id%22%3A1%7D&auth_date=1&hash=00",
+          initDataUnsafe: {},
+          version: "8.0",
+          platform: "tdesktop",
+          colorScheme: "light",
+          themeParams: {},
+          isExpanded: true,
+          ready() {},
+          expand() {},
+        },
+      };
+    });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    const nav = page.getByRole("navigation", { name: "Telegram" });
+    await expect(nav).toBeVisible();
+    for (const label of ["Today", "Chat", "Inbox", "Tasks", "More"]) {
+      await expect(nav.getByRole("link", { name: label })).toBeVisible();
+    }
+  });
+
   test("sidebar shows the personal destinations and header chrome (desktop)", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/");

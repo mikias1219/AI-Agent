@@ -43,6 +43,27 @@ export function TelegramStatusPanel({ status }: TelegramStatusPanelProps) {
           {status.allowed_chat_ids.length === 1 ? "" : "s"}
         </p>
       ) : null}
+      <div className="mt-4 border-t border-[var(--border)] pt-4">
+        <p className="text-xs font-medium tracking-wide text-[var(--muted)] uppercase">Mini App</p>
+        {status.miniapp_url ? (
+          <p className="mt-1 break-all text-sm text-[var(--ink)]">
+            <a
+              href={status.miniapp_url}
+              className="font-medium text-[var(--accent)] hover:underline"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {status.miniapp_url}
+            </a>
+          </p>
+        ) : (
+          <p className="mt-1 text-sm text-[var(--muted)]">
+            Set <code className="text-[var(--ink)]">TELEGRAM_MINIAPP_URL</code> (or{" "}
+            <code className="text-[var(--ink)]">FRONTEND_ORIGIN</code>) to the HTTPS dashboard URL
+            so the bot menu opens Compass inside Telegram.
+          </p>
+        )}
+      </div>
     </section>
   );
 }

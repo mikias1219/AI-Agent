@@ -41,7 +41,8 @@ See the generated [feature status](docs/feature-status.md) (derived from
   Calendar & Mail (Compass buckets), Memory tabs including Proposed, Activity, Help W1–W6.
 - Appearance (light / dark / system) and Comfortable / Compact density; restored bell drawer.
 - Agent control (autonomy presets, pause, budgets, quiet hours / proactive cap).
-- Google OAuth tools, Telegram reply gate, MCP + web_search / web_fetch.
+- Google OAuth tools, Telegram reply gate, Telegram Mini App (full dashboard in Telegram;
+  [ADR 0038](docs/adr/0038-telegram-miniapp.md)), MCP + web_search / web_fetch.
 - Life OS (ADR 0036): one recurrence engine behind **Habits** (Today chips, streaks, weekly
   grid), recurring **tasks**, **Money** (quick add, budgets, bills and income, savings goals, income and spend by period with change vs last period, payslips with gross and net, next-month forecast), a **day score** on Today,
   **Time** tracking, **Projects** with subtasks and dependencies, learning paths with milestones,

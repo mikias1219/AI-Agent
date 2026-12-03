@@ -11,6 +11,7 @@ CI fails if a `mock` capability is advertised as Available.
 | Tasks | `tasks` | `api` | Available |
 | Activity and audit | `activity` | `api` | Available |
 | Telegram channel | `telegram` | `api` | Available |
+| Telegram Mini App (full dashboard in Telegram) | `telegram_miniapp` | `api` | Available |
 | Google Workspace (Gmail, Calendar, Drive, Docs, Sheets) | `google` | `api` | Available |
 | Memory | `memory` | `api` | Available |
 | Automations and scheduler (Routines) | `automations` | `api` | Available |
@@ -67,6 +68,12 @@ reading log back up to an organized `Compass/` folder in Google Drive (scope `dr
 deletes). Timed tasks sync to Google Calendar. Both syncs ask for one approval per batch unless
 the owner sets the tool to Allow in Settings, Permissions. Tested only against simulated Google
 responses; owners reconnect Google once to grant the new Drive scope.
+
+## Telegram Mini App (shipped; see ADR 0038)
+
+The Next.js dashboard opens inside Telegram as a Mini App. Telegram `initData` is verified
+server-side and issues the normal dashboard session cookie. The bot keeps push notifications
+and inline Approve/Deny, with an Open App button into the Mini App. Website login unchanged.
 
 ## Habits, finance, time and review (shipped; see ADR 0036)
 

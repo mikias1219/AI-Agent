@@ -38,7 +38,8 @@ export function TelegramPage() {
             Telegram
           </h1>
           <p className="mt-2 max-w-xl text-sm text-[var(--muted)]">
-            Your always-on agent on Telegram — ask here, get help without opening the dashboard.
+            Chat and push notifications stay on the bot; the full Compass UI opens as a Telegram
+            Mini App from the menu button.
           </p>
         </div>
         <Button variant="secondary" size="sm" onClick={() => void refresh()} disabled={loading}>
@@ -81,8 +82,11 @@ export function TelegramPage() {
             </div>
             <ul className="list-disc space-y-2 pl-5 text-sm text-[var(--muted)]">
               <li>Answers questions in Telegram the same way as Chat</li>
+              <li>Opens the full dashboard (Today, Chat, Inbox, Tasks, Settings) as a Mini App</li>
               <li>Can check Important email and upcoming calendar when Google is connected</li>
-              <li>Can create tasks; write actions still need your approval in the dashboard</li>
+              <li>
+                Write actions still need your approval — Approve/Deny in chat or in the Mini App
+              </li>
               <li>
                 Stays quiet on casual &quot;ok / thanks&quot;; replies when you ask for something
               </li>
@@ -90,24 +94,53 @@ export function TelegramPage() {
           </section>
           <section className="flex flex-col gap-3">
             <div>
-              <h2 className="text-base font-semibold text-[var(--ink)]">How to use</h2>
+              <h2 className="text-base font-semibold text-[var(--ink)]">Mini App setup</h2>
             </div>
             <ol className="list-decimal space-y-2 pl-5 text-sm text-[var(--muted)]">
               <li>
-                Open Telegram and message the bot —{" "}
-                {status.username ? (
-                  <a
-                    href={`https://t.me/${status.username}`}
-                    className="font-medium text-[var(--accent)] hover:underline"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    @{status.username}
-                  </a>
-                ) : (
-                  "your configured bot"
-                )}
+                Deploy the Next.js app on HTTPS and set{" "}
+                <code className="text-[var(--ink)]">TELEGRAM_MINIAPP_URL</code> (same value as{" "}
+                <code className="text-[var(--ink)]">FRONTEND_ORIGIN</code> is fine)
               </li>
+              <li>
+                Put your Telegram user/chat id in{" "}
+                <code className="text-[var(--ink)]">TELEGRAM_ALLOWED_CHAT_IDS</code>
+              </li>
+              <li>
+                Start the bot — it sets the chat menu button to the Mini App. In BotFather you can
+                also set Menu Button → Web App to that HTTPS URL
+              </li>
+              <li>
+                Open the bot
+                {status.username ? (
+                  <>
+                    {" "}
+                    (
+                    <a
+                      href={`https://t.me/${status.username}`}
+                      className="font-medium text-[var(--accent)] hover:underline"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      @{status.username}
+                    </a>
+                    )
+                  </>
+                ) : null}{" "}
+                and tap the menu / Open Compass
+              </li>
+              <li>
+                Google Connect may open an external browser; finish OAuth there, then return to the
+                Mini App — Compass never fakes a connected state
+              </li>
+            </ol>
+          </section>
+          <section className="flex flex-col gap-3">
+            <div>
+              <h2 className="text-base font-semibold text-[var(--ink)]">How to use</h2>
+            </div>
+            <ol className="list-decimal space-y-2 pl-5 text-sm text-[var(--muted)]">
+              <li>Message the bot for quick asks, or open the Mini App for the full UI</li>
               <li>Ask a real request (examples below)</li>
               <li>Return here to see Agent replied / Skipped under Recent activity</li>
             </ol>

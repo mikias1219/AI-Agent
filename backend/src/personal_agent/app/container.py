@@ -473,6 +473,7 @@ def build_app(
             list_activity=lambda: list_telegram_audit_activity(auditlog, limit=50),
         )
     )
+    miniapp_url = (settings.telegram_miniapp_url or settings.frontend_origin or "").strip()
     telegram_worker = (
         TelegramWorker(
             TelegramBotRunner(
@@ -481,6 +482,7 @@ def build_app(
                 audit=auditlog,
                 allowed_chat_ids=telegram_allowed,
                 approval_service=approval_service,
+                miniapp_url=miniapp_url,
             )
         )
         if telegram_client
@@ -490,8 +492,11 @@ def build_app(
     def _telegram_send(text: str) -> None:
         if telegram_client is None or not telegram_allowed:
             return
+        from personal_agent.infrastructure.integrations.telegram.client import open_app_keyboard
+
         chat_id = next(iter(telegram_allowed))
-        telegram_client.send_message(chat_id, text)
+        markup = open_app_keyboard(miniapp_url, start_path="/")
+        telegram_client.send_message(chat_id, text, reply_markup=markup)
 
     jobs = SqlJobQueue(factory)
     reminders = ReminderStoreImpl(factory)

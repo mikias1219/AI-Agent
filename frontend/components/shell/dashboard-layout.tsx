@@ -15,10 +15,12 @@ import { ToastProvider } from "@/components/ui/toast";
 import { AppHeader } from "./app-header";
 import { AppSidebar } from "./app-sidebar";
 import { BottomNav } from "./bottom-nav";
+import { TelegramBottomNav } from "./telegram-bottom-nav";
 import { QUICK_ADD_EVENT, QuickAddSheet, type QuickKind } from "./quick-add-sheet";
 import { CommandPalette } from "./command-palette";
 import { QuickAskDrawer } from "./quick-ask-drawer";
 import type { NavCounts } from "./nav";
+import { useOptionalTelegramWebApp } from "@/features/telegram-webapp/telegram-webapp-provider";
 
 const APPROVAL_POLL_MS = 5_000;
 
@@ -30,6 +32,8 @@ export type DashboardLayoutProps = {
 
 export function DashboardLayout({ user, onSignOut, children }: DashboardLayoutProps) {
   const pathname = usePathname();
+  const telegram = useOptionalTelegramWebApp();
+  const isTelegram = Boolean(telegram?.isTelegram);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [quickAskOpen, setQuickAskOpen] = useState(false);
@@ -181,21 +185,23 @@ export function DashboardLayout({ user, onSignOut, children }: DashboardLayoutPr
           />
         ) : null}
         <div className="flex min-h-dvh">
-          <AppSidebar
-            open={sidebarOpen}
-            onNavigate={() => setSidebarOpen(false)}
-            collapsed={collapsed}
-            onToggleCollapsed={toggleCollapsed}
-            onQuickAdd={() => {
-              setQuickAddKind("expense");
-              setQuickAddOpen(true);
-            }}
-            counts={navCounts}
-            needsYouCount={approvalCount}
-            agentPaused={agentPaused}
-            ownerName={ownerName}
-            photoSrc={avatarSrc}
-          />
+          {isTelegram ? null : (
+            <AppSidebar
+              open={sidebarOpen}
+              onNavigate={() => setSidebarOpen(false)}
+              collapsed={collapsed}
+              onToggleCollapsed={toggleCollapsed}
+              onQuickAdd={() => {
+                setQuickAddKind("expense");
+                setQuickAddOpen(true);
+              }}
+              counts={navCounts}
+              needsYouCount={approvalCount}
+              agentPaused={agentPaused}
+              ownerName={ownerName}
+              photoSrc={avatarSrc}
+            />
+          )}
           <div className="flex min-w-0 flex-1 flex-col">
             <AppHeader
               user={user}
@@ -203,6 +209,7 @@ export function DashboardLayout({ user, onSignOut, children }: DashboardLayoutPr
               photoSrc={avatarSrc}
               sidebarOpen={sidebarOpen}
               needsYouCount={approvalCount}
+              hideMenu={isTelegram}
               onOpenSidebar={() => setSidebarOpen(true)}
               onOpenQuickAsk={() => {
                 setSidebarOpen(false);
@@ -221,12 +228,16 @@ export function DashboardLayout({ user, onSignOut, children }: DashboardLayoutPr
             </main>
           </div>
         </div>
-        <BottomNav
-          onQuickAdd={() => {
-            setQuickAddKind("expense");
-            setQuickAddOpen(true);
-          }}
-        />
+        {isTelegram ? (
+          <TelegramBottomNav />
+        ) : (
+          <BottomNav
+            onQuickAdd={() => {
+              setQuickAddKind("expense");
+              setQuickAddOpen(true);
+            }}
+          />
+        )}
         <QuickAddSheet
           open={quickAddOpen}
           initial={quickAddKind}

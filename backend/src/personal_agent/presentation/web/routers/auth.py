@@ -12,8 +12,13 @@ from pydantic import BaseModel, Field
 
 from personal_agent.app.container import AppContainer
 from personal_agent.application.security.login_lockout import LoginLockoutStore
+from personal_agent.application.security.telegram_webapp import (
+    TelegramWebAppError,
+    validate_webapp_init_data,
+)
 from personal_agent.application.services.task_service import UNSET
 from personal_agent.domain.exceptions import StorageError
+from personal_agent.infrastructure.integrations.telegram.runner import build_allowed_chats
 from personal_agent.presentation.web.routers._common import (
     DASHBOARD_OWNER,
     SESSION_COOKIE,
@@ -54,6 +59,10 @@ class WizardCompleteRequest(BaseModel):
     timezone: str | None = Field(default=None, min_length=1, max_length=64)
 
 
+class TelegramWebAppLoginRequest(BaseModel):
+    init_data: str = Field(min_length=1, max_length=8192)
+
+
 def build_auth_router(
     container: AppContainer,
     *,
@@ -80,6 +89,58 @@ def build_auth_router(
             "user": user_payload() if authenticated else None,
             "email_required": container.auth.requires_email(),
         }
+
+    @router.post("/api/auth/telegram")
+    def login_telegram(request: Request, body: TelegramWebAppLoginRequest):
+        """Mint a dashboard session from verified Telegram Mini App initData (ADR 0038)."""
+        remote_addr = request.client.host if request.client else "unknown"
+        lockout: LoginLockoutStore = request.app.state.login_lockout
+        lock_key = f"tgwebapp:{remote_addr}"
+        if lockout.is_locked(lock_key):
+            raise HTTPException(status_code=429, detail="Too many attempts. Try again shortly.")
+        allowed = build_allowed_chats(container.settings.telegram_allowed_chat_ids)
+        try:
+            identity = validate_webapp_init_data(
+                body.init_data,
+                container.settings.telegram_bot_token,
+                allowed_user_ids=allowed,
+            )
+        except TelegramWebAppError as exc:
+            lockout.record_failure(lock_key)
+            detail = str(exc)
+            status = 403 if "not linked" in detail.lower() else 401
+            raise HTTPException(status_code=status, detail=detail) from exc
+        lockout.clear(lock_key)
+        response = JSONResponse(
+            {
+                "authenticated": True,
+                "user": user_payload(),
+                "telegram_user_id": identity.user_id,
+                "telegram_username": identity.username,
+            }
+        )
+        token = create_dashboard_session(session_key())
+        lifetime = container.sessions.create(
+            session_id_of(token) or "",
+            DASHBOARD_OWNER,
+            remember=True,
+            now=datetime.now(UTC),
+        )
+        response.set_cookie(
+            SESSION_COOKIE,
+            token,
+            max_age=int((lifetime - datetime.now(UTC)).total_seconds()),
+            httponly=True,
+            secure=cookie_secure,
+            samesite=cookie_samesite,
+            path="/",
+        )
+        container.audit.record(
+            "auth.telegram_miniapp_login",
+            DASHBOARD_OWNER,
+            {"telegram_user_id": identity.user_id},
+        )
+        return response
 
     @router.post("/api/login")
     def login(request: Request, credentials: LoginRequest):

@@ -31,9 +31,10 @@ Production chat answers come from the OpenAI-compatible cloud endpoint. Without 
 1. Import the repo; **Root Directory** = `frontend`.
 2. Framework Preset = **Next.js** with an empty Output Directory.
 3. From `frontend/`: `npx vercel link` → store `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` in GitHub Environment `production`.
-4. Set `FRONTEND_ORIGIN` to your production origin (comma-separated if you use several), e.g.
-   `https://personal-ai-agent-mikias-projects-608aa59d.vercel.app`.
-   Production also accepts `https://personal-ai-agent*.vercel.app` deploy URLs automatically.
+4. Set `FRONTEND_ORIGIN` (and optionally `TELEGRAM_MINIAPP_URL`) to your production origin, e.g.
+   `https://personal-ai-agent-lyart.vercel.app`
+   (comma-separated if you use several). Production also accepts
+   `https://personal-ai-agent*.vercel.app` deploy URLs automatically.
 5. Leave `NEXT_PUBLIC_API_BASE_URL` empty so the app uses same-origin `/api` (rewritten to Render by `vercel.json`).
 6. Remove any leftover `VITE_API_BASE_URL` project env vars from before the Next.js migration (CI also removes them).
 
@@ -47,6 +48,7 @@ Production chat answers come from the OpenAI-compatible cloud endpoint. Without 
 | `DASHBOARD_PASSWORD_HASH` | Dashboard login hash (synced to Render) |
 | `HERMES_API_KEY` (+ optional `HERMES_BASE_URL` / `HERMES_MODEL` / `HERMES_CONTEXT_TOKENS`) | Free cloud inference (Groq/OpenRouter). Or use `OPENAI_COMPAT_*` |
 | `TELEGRAM_BOT_TOKEN` / `TELEGRAM_ALLOWED_CHAT_IDS` | Optional Telegram |
+| `TELEGRAM_MINIAPP_URL` | HTTPS Mini App URL (usually same as `FRONTEND_ORIGIN`); synced to Render for menu button / Open App |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` / `GOOGLE_REDIRECT_URI` | Google OAuth (prod redirect URI in GitHub/Render) |
 
 For Google OAuth (Connections → Google):

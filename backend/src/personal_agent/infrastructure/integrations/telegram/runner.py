@@ -55,6 +55,7 @@ class TelegramBotRunner:
         allowed_chat_ids: frozenset[int],
         bot_label: str = "personal-agent",
         approval_service: Any | None = None,
+        miniapp_url: str = "",
     ) -> None:
         self._client = client
         self._chat_service = chat_service
@@ -62,6 +63,7 @@ class TelegramBotRunner:
         self._allowed = allowed_chat_ids
         self._bot_label = bot_label
         self._approvals = approval_service
+        self._miniapp_url = (miniapp_url or "").strip().rstrip("/")
 
     def run_forever(self, stop_event: threading.Event | None = None) -> None:
         """Start polling; KeyboardInterrupt (Ctrl-C) is the only clean exit."""
@@ -72,6 +74,16 @@ class TelegramBotRunner:
             self._runtime("starting")
             me = self._client.get_me()
             self._bot_label = me.get("username", self._bot_label)
+            if self._miniapp_url:
+                try:
+                    self._client.set_chat_menu_button(self._miniapp_url)
+                    self._audit.record(
+                        "telegram.menu_button_set",
+                        "dashboard",
+                        {"url": self._miniapp_url},
+                    )
+                except AgentError as exc:
+                    logger.warning("Could not set Mini App menu button: %s", type(exc).__name__)
             self._runtime("polling")
             while not stop.is_set():
                 try:
@@ -307,7 +319,7 @@ class TelegramBotRunner:
             return None
         for approval in pending:
             if approval.session_id == session_id and approval.origin == "telegram":
-                return approval_inline_keyboard(approval.id)
+                return approval_inline_keyboard(approval.id, miniapp_url=self._miniapp_url)
         return None
 
     def _send_reply(

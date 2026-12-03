@@ -13,6 +13,7 @@ import {
 import {
   getAuth,
   login as apiLogin,
+  loginWithTelegram as apiLoginTelegram,
   logout as apiLogout,
   register as apiRegister,
 } from "@/lib/api/auth";
@@ -25,6 +26,7 @@ export type UseAuthValue = {
   error: string | null;
   refresh: () => Promise<void>;
   login: (email: string | null, password: string, remember?: boolean) => Promise<void>;
+  loginWithTelegram: (initData: string) => Promise<void>;
   register: (name: string, email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
 };
@@ -67,6 +69,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [refresh],
   );
 
+  const loginWithTelegram = useCallback(
+    async (initData: string) => {
+      await apiLoginTelegram(initData);
+      await refresh();
+    },
+    [refresh],
+  );
+
   const register = useCallback(
     async (name: string, email: string, password: string) => {
       await apiRegister(name, email, password);
@@ -82,8 +92,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [refresh]);
 
   const value = useMemo(
-    () => ({ status, loading, error, refresh, login, register, logout }),
-    [status, loading, error, refresh, login, register, logout],
+    () => ({ status, loading, error, refresh, login, loginWithTelegram, register, logout }),
+    [status, loading, error, refresh, login, loginWithTelegram, register, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

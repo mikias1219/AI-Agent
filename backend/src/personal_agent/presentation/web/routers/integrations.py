@@ -215,6 +215,9 @@ def build_integrations_router(
                 "allowed_chat_ids": sorted(build_allowed_chats(current.telegram_allowed_chat_ids)),
                 "command": "personal-agent telegram",
                 "managed": bool(container.telegram_worker and container.telegram_worker.running),
+                "miniapp_url": (
+                    current.telegram_miniapp_url or current.frontend_origin or ""
+                ).rstrip("/"),
                 **telegram_runtime(container),
             },
         }

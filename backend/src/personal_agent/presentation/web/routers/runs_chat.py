@@ -27,6 +27,16 @@ from personal_agent.presentation.web.routers._common import (
 
 logger = logging.getLogger(__name__)
 
+_ALLOWED_CLIENT_ORIGINS = frozenset({"dashboard", "telegram_miniapp"})
+
+
+def client_origin(request: Request) -> str:
+    """Label agent runs for audit; only allowlisted header values are accepted."""
+    raw = (request.headers.get("X-Compass-Origin") or "").strip().lower()
+    if raw in _ALLOWED_CLIENT_ORIGINS:
+        return raw
+    return "dashboard"
+
 
 class ChatRequest(BaseModel):
     text: str = Field(min_length=1, max_length=10_000)
@@ -59,12 +69,13 @@ def build_runs_chat_router(
     @router.post("/api/chat")
     def chat(http_request: Request, request: ChatRequest) -> dict[str, str]:
         enforce_api_rate_limit(http_request)
+        origin = client_origin(http_request)
         try:
             session_id, reply = container.chat.turn(
                 user_id="dashboard",
                 session_id=request.session_id,
                 text=request.text,
-                origin="dashboard",
+                origin=origin,
             )
         except AgentError as exc:
             logger.exception("Dashboard chat request failed")
@@ -82,13 +93,15 @@ def build_runs_chat_router(
                 raise AgentError("The response connection closed.")
             events.put({"type": "delta", "text": text})
 
+        origin = client_origin(http_request)
+
         def generate() -> None:
             try:
                 session_id, reply = container.chat.turn(
                     user_id="dashboard",
                     session_id=request.session_id,
                     text=request.text,
-                    origin="dashboard",
+                    origin=origin,
                     on_token=token,
                 )
                 events.put({"type": "done", "session_id": session_id, "reply": reply})
@@ -139,7 +152,7 @@ def build_runs_chat_router(
                 user_id=DASHBOARD_OWNER,
                 text=request.text,
                 session_id=request.session_id,
-                origin="dashboard",
+                origin=client_origin(http_request),
                 context=request.context,
             )
         except ValueError as exc:

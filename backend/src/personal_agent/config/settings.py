@@ -50,6 +50,8 @@ class Settings:
     # Telegram integration (token is a secret: never log it)
     telegram_bot_token: str = ""
     telegram_allowed_chat_ids: str = ""  # comma/space list, e.g. "12345,-98765"
+    # HTTPS URL of the Next.js Mini App (usually same as FRONTEND_ORIGIN). Empty = no Mini App wiring.
+    telegram_miniapp_url: str = ""
     dashboard_password_hash: str = ""
     dashboard_secret_key: str = ""
     # S2: separate key for encrypting stored tokens. Empty = reuse dashboard_secret_key.
@@ -194,6 +196,8 @@ class Settings:
         settings.telegram_allowed_chat_ids = env.get(
             "TELEGRAM_ALLOWED_CHAT_IDS", settings.telegram_allowed_chat_ids
         ).replace(" ", ",")
+        raw_miniapp = env.get("TELEGRAM_MINIAPP_URL", settings.telegram_miniapp_url).strip()
+        settings.telegram_miniapp_url = raw_miniapp.rstrip("/")
         settings.dashboard_password_hash = env.get(
             "DASHBOARD_PASSWORD_HASH", settings.dashboard_password_hash
         ).strip()

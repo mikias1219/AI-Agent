@@ -68,6 +68,22 @@ class TelegramBotClient:
     def send_typing(self, chat_id: int) -> None:
         self._call("sendChatAction", {"chat_id": chat_id, "action": "typing"})
 
+    def set_chat_menu_button(self, web_app_url: str, *, text: str = "Open Compass") -> None:
+        """Point the chat menu button at the Mini App (ADR 0038)."""
+        url = web_app_url.strip()
+        if not url:
+            raise TelegramError("Mini App URL is empty.")
+        self._call(
+            "setChatMenuButton",
+            {
+                "menu_button": {
+                    "type": "web_app",
+                    "text": text[:14] or "Open Compass",
+                    "web_app": {"url": url},
+                }
+            },
+        )
+
     def get_updates(self, offset: int) -> list[dict]:
         """Long-poll updates newer than `offset`; returns raw payload dicts."""
         data = self._call(
@@ -107,16 +123,35 @@ class TelegramBotClient:
         return data
 
 
-def approval_inline_keyboard(approval_id: str) -> dict:
-    """Inline Approve / Deny keyboard (INT-TG-03)."""
-    return {
-        "inline_keyboard": [
-            [
-                {"text": "Approve", "callback_data": f"apr:{approval_id}:approve"},
-                {"text": "Deny", "callback_data": f"apr:{approval_id}:deny"},
-            ]
+def approval_inline_keyboard(approval_id: str, *, miniapp_url: str = "") -> dict:
+    """Inline Approve / Deny keyboard (INT-TG-03), plus Open App when Mini App URL is set."""
+    rows: list[list[dict]] = [
+        [
+            {"text": "Approve", "callback_data": f"apr:{approval_id}:approve"},
+            {"text": "Deny", "callback_data": f"apr:{approval_id}:deny"},
         ]
-    }
+    ]
+    open_row = open_app_button_row(miniapp_url, start_path=f"/inbox?approval={approval_id}")
+    if open_row:
+        rows.append(open_row)
+    return {"inline_keyboard": rows}
+
+
+def open_app_button_row(miniapp_url: str, *, start_path: str = "/") -> list[dict] | None:
+    """One inline Web App button row, or None when the Mini App URL is unset."""
+    base = (miniapp_url or "").strip().rstrip("/")
+    if not base:
+        return None
+    path = start_path if start_path.startswith("/") else f"/{start_path}"
+    return [{"text": "Open app", "web_app": {"url": f"{base}{path}"}}]
+
+
+def open_app_keyboard(miniapp_url: str, *, start_path: str = "/") -> dict | None:
+    """Inline keyboard with a single Open App button for briefings/reminders."""
+    row = open_app_button_row(miniapp_url, start_path=start_path)
+    if not row:
+        return None
+    return {"inline_keyboard": [row]}
 
 
 def split_message(text: str, limit: int = 4096) -> list[str]:

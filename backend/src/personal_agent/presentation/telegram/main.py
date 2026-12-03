@@ -35,11 +35,14 @@ def run() -> None:
     container = build_app(settings=settings)
     client = TelegramBotClient(bot_token=settings.telegram_bot_token)
 
+    miniapp_url = (settings.telegram_miniapp_url or settings.frontend_origin or "").strip()
     runner = TelegramBotRunner(
         client=client,
         chat_service=container.chat,
         audit=container.audit,
         allowed_chat_ids=build_allowed_chats(settings.telegram_allowed_chat_ids),
+        approval_service=container.approval_service,
+        miniapp_url=miniapp_url,
     )
     try:
         runner.run_forever()  # blocks; Ctrl-C is the clean exit

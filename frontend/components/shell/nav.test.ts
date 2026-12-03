@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { BOTTOM_NAV, isNavActive, MORE_NAV, NAV_GROUPS, NAV_ITEMS, titleForPath } from "./nav";
+import {
+  BOTTOM_NAV,
+  isNavActive,
+  isTelegramNavActive,
+  MORE_NAV,
+  NAV_GROUPS,
+  NAV_ITEMS,
+  TELEGRAM_BOTTOM_NAV,
+  titleForPath,
+} from "./nav";
 
 describe("personal-life nav", () => {
   it("groups Daily and Grow pages, then Agent and Settings; Chat is not a destination", () => {
@@ -67,5 +76,19 @@ describe("personal-life nav", () => {
   it("keeps Today, Plan, Money and Needs you around the central + and the rest in the menu", () => {
     expect(BOTTOM_NAV.map((i) => i.label)).toEqual(["Today", "Plan", "Money", "Needs you"]);
     expect(MORE_NAV.map((i) => i.label)).toEqual(["Learn", "Library", "Agent", "Settings"]);
+  });
+
+  it("uses Today Chat Inbox Tasks More for the Telegram Mini App bar", () => {
+    expect(TELEGRAM_BOTTOM_NAV.map((i) => i.label)).toEqual([
+      "Today",
+      "Chat",
+      "Inbox",
+      "Tasks",
+      "More",
+    ]);
+    expect(isTelegramNavActive("/chat", "/chat")).toBe(true);
+    expect(isTelegramNavActive("/chat", "/agent")).toBe(false);
+    expect(isTelegramNavActive("/memory", "/agent")).toBe(true);
+    expect(isTelegramNavActive("/goals", "/tasks")).toBe(true);
   });
 });

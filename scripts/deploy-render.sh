@@ -48,6 +48,8 @@ sync_env DASHBOARD_PASSWORD_HASH "${DASHBOARD_PASSWORD_HASH:-}"
 # Production accepts only this secret on /internal/tick (no fallback to the session key).
 sync_env INTERNAL_TICK_SECRET "${INTERNAL_TICK_SECRET:-}"
 sync_env FRONTEND_ORIGIN "${FRONTEND_ORIGIN:-}"
+# Mini App URL for BotFather menu / Open App buttons (ADR 0038). Defaults to FRONTEND_ORIGIN when unset.
+sync_env TELEGRAM_MINIAPP_URL "${TELEGRAM_MINIAPP_URL:-${FRONTEND_ORIGIN:-}}"
 sync_env TELEGRAM_BOT_TOKEN "${TELEGRAM_BOT_TOKEN:-}"
 sync_env TELEGRAM_ALLOWED_CHAT_IDS "${TELEGRAM_ALLOWED_CHAT_IDS:-}"
 sync_env GOOGLE_CLIENT_ID "${GOOGLE_CLIENT_ID:-}"
