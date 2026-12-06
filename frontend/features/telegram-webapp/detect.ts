@@ -1,6 +1,12 @@
 import type { TelegramWebApp, TelegramWindow } from "./types";
 
-/** True when the page is running inside Telegram's Mini App WebView. */
+/** True when Telegram injected the WebApp bridge (initData may still be empty briefly). */
+export function hasTelegramWebAppBridge(win: Window = window): boolean {
+  const tg = (win as TelegramWindow).Telegram?.WebApp;
+  return Boolean(tg && typeof tg.ready === "function");
+}
+
+/** True when the page is running inside Telegram's Mini App WebView with launch data. */
 export function isTelegramWebApp(win: Window = window): boolean {
   const tg = (win as TelegramWindow).Telegram?.WebApp;
   return Boolean(tg && typeof tg.initData === "string" && tg.initData.length > 0);
@@ -8,7 +14,7 @@ export function isTelegramWebApp(win: Window = window): boolean {
 
 export function getTelegramWebApp(win: Window = window): TelegramWebApp | null {
   const tg = (win as TelegramWindow).Telegram?.WebApp;
-  if (!tg || typeof tg.initData !== "string") return null;
+  if (!tg || typeof tg.ready !== "function") return null;
   return tg;
 }
 

@@ -10,7 +10,12 @@ import {
   type ReactNode,
 } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { getTelegramWebApp, isTelegramWebApp, pathFromTelegramLaunch } from "./detect";
+import {
+  getTelegramWebApp,
+  hasTelegramWebAppBridge,
+  isTelegramWebApp,
+  pathFromTelegramLaunch,
+} from "./detect";
 import type { TelegramThemeParams, TelegramWebApp } from "./types";
 
 export type TelegramWebAppContextValue = {
@@ -24,18 +29,19 @@ export type TelegramWebAppContextValue = {
 
 const TelegramWebAppContext = createContext<TelegramWebAppContextValue | null>(null);
 
-function applyTheme(params: TelegramThemeParams) {
+function applyTelegramShell(params: TelegramThemeParams) {
   const root = document.documentElement;
-  if (params.bg_color) root.style.setProperty("--tg-bg", params.bg_color);
-  if (params.text_color) root.style.setProperty("--tg-text", params.text_color);
-  if (params.hint_color) root.style.setProperty("--tg-hint", params.hint_color);
-  if (params.button_color) root.style.setProperty("--tg-button", params.button_color);
-  if (params.button_text_color)
-    root.style.setProperty("--tg-button-text", params.button_text_color);
-  if (params.secondary_bg_color) {
-    root.style.setProperty("--tg-secondary-bg", params.secondary_bg_color);
-  }
+  // Keep Compass readable in Telegram: force a light shell instead of a black WebView.
   root.dataset.telegram = "1";
+  root.dataset.theme = "light";
+  root.style.setProperty("--tg-bg", params.bg_color || "#f6f5f2");
+  root.style.setProperty("--tg-text", params.text_color || "#16191d");
+  root.style.setProperty("--tg-hint", params.hint_color || "#667085");
+  root.style.setProperty("--tg-button", params.button_color || "#1f4e79");
+  root.style.setProperty("--tg-button-text", params.button_text_color || "#ffffff");
+  root.style.setProperty("--tg-secondary-bg", params.secondary_bg_color || "#ffffff");
+  document.body.style.background = "#f6f5f2";
+  document.body.style.color = "#16191d";
 }
 
 export function TelegramWebAppProvider({ children }: { children: ReactNode }) {
@@ -51,35 +57,59 @@ export function TelegramWebAppProvider({ children }: { children: ReactNode }) {
 
   const bootstrap = useCallback(() => {
     const tg = getTelegramWebApp();
-    if (!tg || !isTelegramWebApp()) {
-      setReady(true);
-      return;
+    if (!tg) {
+      return false;
     }
+
+    const launched = isTelegramWebApp();
     try {
       tg.ready();
       tg.expand();
-      if (tg.themeParams.bg_color && tg.setHeaderColor) {
-        tg.setHeaderColor(tg.themeParams.bg_color);
-      }
-      if (tg.themeParams.bg_color && tg.setBackgroundColor) {
-        tg.setBackgroundColor(tg.themeParams.bg_color);
-      }
-      applyTheme(tg.themeParams || {});
+      applyTelegramShell(tg.themeParams || {});
+      // Prefer a light header so the first paint is not a black sheet.
+      if (tg.setHeaderColor) tg.setHeaderColor("#f6f5f2");
+      if (tg.setBackgroundColor) tg.setBackgroundColor("#f6f5f2");
     } catch {
       /* older clients may lack expand/header APIs */
     }
-    setIsTelegram(true);
-    setInitData(tg.initData);
-    setStartParam(tg.initDataUnsafe?.start_param ?? null);
-    setWebApp(tg);
-    setThemeParams(tg.themeParams || {});
-    setReady(true);
+
+    if (launched || hasTelegramWebAppBridge()) {
+      setIsTelegram(true);
+      setWebApp(tg);
+      setThemeParams(tg.themeParams || {});
+      if (tg.initData) setInitData(tg.initData);
+      setStartParam(tg.initDataUnsafe?.start_param ?? null);
+    }
+
+    if (launched) {
+      setReady(true);
+      return true;
+    }
+    return false;
   }, []);
 
   useEffect(() => {
-    bootstrap();
-    // Script may load after first paint; retry briefly.
-    const timers = [50, 200, 500].map((ms) => window.setTimeout(bootstrap, ms));
+    if (bootstrap()) return;
+    const delays = [50, 150, 300, 600, 1000, 1800, 3000];
+    const timers = delays.map((ms) =>
+      window.setTimeout(() => {
+        if (bootstrap()) return;
+        if (ms === delays[delays.length - 1]) {
+          // Outside Telegram, or bridge never appeared with initData.
+          if (hasTelegramWebAppBridge()) {
+            setIsTelegram(true);
+            const tg = getTelegramWebApp();
+            if (tg) {
+              setWebApp(tg);
+              setInitData(tg.initData || "");
+              setStartParam(tg.initDataUnsafe?.start_param ?? null);
+              applyTelegramShell(tg.themeParams || {});
+            }
+          }
+          setReady(true);
+        }
+      }, ms),
+    );
     return () => timers.forEach((id) => window.clearTimeout(id));
   }, [bootstrap]);
 

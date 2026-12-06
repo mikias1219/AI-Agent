@@ -7,31 +7,94 @@ import { Spinner } from "@/components/ui/spinner";
 import { Button } from "@/components/ui/button";
 import { isAuthenticated, sessionUser } from "@/lib/auth/session";
 import { authErrorMessage, useAuth } from "@/features/auth/use-auth";
+import { getAuth } from "@/lib/api/auth";
 import { useTelegramWebApp } from "@/features/telegram-webapp/telegram-webapp-provider";
 
 export function AuthGate({ children }: { children: ReactNode }) {
-  const { status, loading, logout, loginWithTelegram } = useAuth();
+  const { status, loading, logout, loginWithTelegram, refresh } = useAuth();
   const { isTelegram, ready: tgReady, initData } = useTelegramWebApp();
   const [tgError, setTgError] = useState<string | null>(null);
   const [tgTrying, setTgTrying] = useState(false);
+  const [timedOut, setTimedOut] = useState(false);
   const attempted = useRef(false);
 
   useEffect(() => {
     if (!tgReady || !isTelegram || loading) return;
     if (isAuthenticated(status)) return;
-    if (!initData || attempted.current) return;
+    if (!initData) {
+      setTgError(
+        "Telegram did not send login data. Close this screen and open Compass from @CompassMikiasBot → Open Compass.",
+      );
+      return;
+    }
+    if (attempted.current) return;
     attempted.current = true;
     setTgTrying(true);
     setTgError(null);
-    void loginWithTelegram(initData)
-      .catch((err) => {
+    void (async () => {
+      try {
+        await loginWithTelegram(initData);
+        const next = await getAuth();
+        if (!next.authenticated) {
+          throw new Error(
+            "Signed in with Telegram, but the session cookie was blocked. Open Compass again from the bot.",
+          );
+        }
+        await refresh();
+      } catch (err) {
         setTgError(authErrorMessage(err));
         attempted.current = false;
-      })
-      .finally(() => setTgTrying(false));
-  }, [tgReady, isTelegram, loading, status, initData, loginWithTelegram]);
+      } finally {
+        setTgTrying(false);
+      }
+    })();
+  }, [tgReady, isTelegram, loading, status, initData, loginWithTelegram, refresh]);
 
-  if (loading || !tgReady || (isTelegram && (tgTrying || (!isAuthenticated(status) && !tgError)))) {
+  useEffect(() => {
+    if (!isTelegram) return;
+    const id = window.setTimeout(() => setTimedOut(true), 12_000);
+    return () => window.clearTimeout(id);
+  }, [isTelegram]);
+
+  const showTelegramLoading =
+    isTelegram &&
+    !isAuthenticated(status) &&
+    !tgError &&
+    (!tgReady || loading || tgTrying || !!initData);
+
+  if (showTelegramLoading) {
+    return (
+      <div
+        className="flex min-h-dvh flex-col items-center justify-center gap-3 px-6 text-center"
+        style={{ background: "#f6f5f2", color: "#16191d" }}
+        aria-live="polite"
+        aria-busy="true"
+      >
+        <Spinner />
+        <p className="text-sm font-medium">Opening Compass…</p>
+        <p className="max-w-xs text-xs" style={{ color: "#667085" }}>
+          {timedOut
+            ? "The API may be waking up. Keep this open, then tap Retry."
+            : "Signing you in with Telegram."}
+        </p>
+        {timedOut ? (
+          <Button
+            variant="secondary"
+            onClick={() => {
+              attempted.current = false;
+              setTimedOut(false);
+              setTgError(null);
+              void refresh();
+            }}
+          >
+            Retry
+          </Button>
+        ) : null}
+      </div>
+    );
+  }
+
+  if (loading || !tgReady) {
     return (
       <div
         className="flex min-h-dvh items-center justify-center"
@@ -45,30 +108,24 @@ export function AuthGate({ children }: { children: ReactNode }) {
 
   if (isTelegram && tgError && !isAuthenticated(status)) {
     return (
-      <div className="mx-auto flex min-h-dvh max-w-md flex-col items-start justify-center gap-4 px-6">
-        <h1 className="text-lg font-semibold text-[var(--ink)]">Could not sign in with Telegram</h1>
-        <p className="text-sm text-[var(--danger)]" role="alert">
+      <div
+        className="mx-auto flex min-h-dvh max-w-md flex-col items-start justify-center gap-4 px-6"
+        style={{ background: "#f6f5f2", color: "#16191d" }}
+      >
+        <h1 className="text-lg font-semibold">Could not sign in with Telegram</h1>
+        <p className="text-sm" style={{ color: "#b42318" }} role="alert">
           {tgError}
         </p>
-        <p className="text-sm text-[var(--muted)]">
-          Open Compass from the bot menu, or add your Telegram chat id under Connections on the
-          website.
+        <p className="text-sm" style={{ color: "#667085" }}>
+          Open Compass from @CompassMikiasBot (menu or Open Compass). Your Telegram id must be
+          allowlisted.
         </p>
         <Button
           variant="secondary"
           onClick={() => {
             attempted.current = false;
             setTgError(null);
-            if (initData) {
-              attempted.current = true;
-              setTgTrying(true);
-              void loginWithTelegram(initData)
-                .catch((err) => {
-                  setTgError(authErrorMessage(err));
-                  attempted.current = false;
-                })
-                .finally(() => setTgTrying(false));
-            }
+            setTimedOut(false);
           }}
         >
           Try again

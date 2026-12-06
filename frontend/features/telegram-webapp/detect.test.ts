@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isTelegramWebApp, pathFromTelegramLaunch } from "./detect";
+import { hasTelegramWebAppBridge, isTelegramWebApp, pathFromTelegramLaunch } from "./detect";
 import type { TelegramWindow } from "./types";
 
 describe("pathFromTelegramLaunch", () => {
@@ -21,12 +21,13 @@ describe("pathFromTelegramLaunch", () => {
 describe("isTelegramWebApp", () => {
   it("is true only with non-empty initData", () => {
     const empty = {
-      Telegram: { WebApp: { initData: "" } },
+      Telegram: { WebApp: { initData: "", ready() {} } },
     } as unknown as TelegramWindow;
     const filled = {
-      Telegram: { WebApp: { initData: "user=%7B%7D" } },
+      Telegram: { WebApp: { initData: "user=%7B%7D", ready() {} } },
     } as unknown as TelegramWindow;
     expect(isTelegramWebApp(empty as unknown as Window)).toBe(false);
     expect(isTelegramWebApp(filled as unknown as Window)).toBe(true);
+    expect(hasTelegramWebAppBridge(empty as unknown as Window)).toBe(true);
   });
 });
