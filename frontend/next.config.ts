@@ -18,10 +18,18 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     // S12: browser-facing security headers on the Next.js app.
+    // Telegram Mini Apps load inside Telegram's WebView/iframe — DENY / frame-ancestors
+    // 'none' produces a blank black screen there. Allow Telegram origins only.
+    const telegramFrameAncestors = [
+      "'self'",
+      "https://web.telegram.org",
+      "https://telegram.org",
+      "https://*.telegram.org",
+      "https://t.me",
+    ].join(" ");
     const security = [
       { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
       { key: "X-Content-Type-Options", value: "nosniff" },
-      { key: "X-Frame-Options", value: "DENY" },
       {
         key: "Permissions-Policy",
         value: "camera=(), microphone=(), geolocation=()",
@@ -30,14 +38,15 @@ const nextConfig: NextConfig = {
         key: "Content-Security-Policy",
         value: [
           "default-src 'self'",
-          "script-src 'self' 'unsafe-inline'",
+          // telegram-web-app.js + Next inline bootstraps
+          "script-src 'self' 'unsafe-inline' https://telegram.org https://*.telegram.org",
           "style-src 'self' 'unsafe-inline'",
-          "img-src 'self' data:",
+          "img-src 'self' data: blob:",
           "font-src 'self' data:",
-          "connect-src 'self'",
+          "connect-src 'self' https://telegram.org https://*.telegram.org",
           "object-src 'none'",
           "base-uri 'self'",
-          "frame-ancestors 'none'",
+          `frame-ancestors ${telegramFrameAncestors}`,
           "form-action 'self'",
         ].join("; "),
       },
